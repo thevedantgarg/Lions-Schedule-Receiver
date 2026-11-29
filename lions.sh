@@ -38,7 +38,8 @@ main() {
 
     IFS=$'\t' read -r kickoff_utc opponent <<< "$next_game"
     echo "Next game: Detroit Lions vs. $opponent"
-    echo "Kickoff (UTC): $kickoff_utc"
+    # converts UTC timezone to machine time zone.
+    echo "Kickoff:   $(date -d "$kickoff_utc" +"%A, %B %d at %I:%M %p %Z")"
 }
 
 main
