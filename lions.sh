@@ -14,10 +14,20 @@ fetch_schedule() {
     echo "$response"
 }
 
+# Prints one line per lions game: the kickoff time in utc, a tab, then the opponent.
+list_games() {
+    local schedule="$1"
+    echo "$schedule" | jq -r --arg lions "$LIONS_TEAM_ID" '	
+        .events[]
+        | "\(.date)\t" + (.competitions[0].competitors[]
+                          | select(.team.id != $lions)
+                          | .team.displayName)'
+}
+
 main() {
     local schedule
     schedule=$(fetch_schedule) || exit 1
-    echo "Fetched ${#schedule} characters from ESPN."
+    list_games "$schedule"
 }
 
 main
