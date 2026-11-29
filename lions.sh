@@ -14,20 +14,31 @@ fetch_schedule() {
     echo "$response"
 }
 
-# Prints one line per lions game: the kickoff time in utc, a tab, then the opponent.
-list_games() {
-    local schedule="$1"
-    echo "$schedule" | jq -r --arg lions "$LIONS_TEAM_ID" '	
-        .events[]
-        | "\(.date)\t" + (.competitions[0].competitors[]
-                          | select(.team.id != $lions)
-                          | .team.displayName)'
+# prints the kickoff time in UTC, a tab, then the opponent for the first game
+# after $2 (the current time), or nothing if there is none. ESPN dates look like
+# 2026-09-13T17:00Z and are always the same shape, so comparing them as plain
+# strings orders them correctly, and the events list is already in date order.
+find_next_game() {
+    local schedule="$1" now_utc="$2"
+    echo "$schedule" | jq -r --arg now "$now_utc" --arg lions "$LIONS_TEAM_ID" '
+        [ (.events // [])[]
+          | select(.date > $now)
+          | { date: .date,
+              opponent: (.competitions[0].competitors[]
+                         | select(.team.id != $lions)
+                         | .team.displayName) } ]
+        | first // empty
+        | "\(.date)\t\(.opponent)"'
 }
 
 main() {
-    local schedule
+    local schedule next_game kickoff_utc opponent
     schedule=$(fetch_schedule) || exit 1
-    list_games "$schedule"
+    next_game=$(find_next_game "$schedule" "$(date -u +"%Y-%m-%dT%H:%MZ")")
+
+    IFS=$'\t' read -r kickoff_utc opponent <<< "$next_game"
+    echo "Next game: Detroit Lions vs. $opponent"
+    echo "Kickoff (UTC): $kickoff_utc"
 }
 
 main
