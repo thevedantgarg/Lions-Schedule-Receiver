@@ -31,6 +31,16 @@ find_next_game() {
         | "\(.date)\t\(.opponent)"'
 }
 
+# Turns the time until kickoff into a countdown. Works in epoch seconds so the subtraction never has to deal with calendars or time zones.
+countdown_until() {
+    local kickoff_utc="$1" seconds_left days hours minutes
+    seconds_left=$(( $(date -d "$kickoff_utc" +%s) - $(date +%s) ))
+    days=$(( seconds_left / 86400 ))
+    hours=$(( (seconds_left % 86400) / 3600 ))
+    minutes=$(( (seconds_left % 3600) / 60 ))
+    echo "${days}d ${hours}h ${minutes}m"
+}
+
 main() {
     if ! command -v jq > /dev/null; then
         echo "Error: jq not installed. install using sudo apt install jq." >&2
@@ -54,6 +64,7 @@ main() {
     echo "Next game: Detroit Lions vs. $opponent"
     # converts UTC timezone to machine time zone.
     echo "Kickoff:   $(date -d "$kickoff_utc" +"%A, %B %d at %I:%M %p %Z")"
+    echo "Countdown: $(countdown_until "$kickoff_utc")"
 }
 
 
