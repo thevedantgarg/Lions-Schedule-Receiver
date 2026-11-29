@@ -32,14 +32,29 @@ find_next_game() {
 }
 
 main() {
+    if ! command -v jq > /dev/null; then
+        echo "Error: jq not installed. install using sudo apt install jq." >&2
+        exit 1
+    fi
+
     local schedule next_game kickoff_utc opponent
     schedule=$(fetch_schedule) || exit 1
-    next_game=$(find_next_game "$schedule" "$(date -u +"%Y-%m-%dT%H:%MZ")")
+
+    next_game=$(find_next_game "$schedule" "$(date -u +"%Y-%m-%dT%H:%MZ")") || {
+        echo "Error: ESPN returned data in an unexpected format." >&2
+        exit 1
+    }
+
+    if [ -z "$next_game" ]; then
+        echo "No upcoming Lions games on the schedule. Maybe season is over!"
+        exit 0
+    fi
 
     IFS=$'\t' read -r kickoff_utc opponent <<< "$next_game"
     echo "Next game: Detroit Lions vs. $opponent"
     # converts UTC timezone to machine time zone.
     echo "Kickoff:   $(date -d "$kickoff_utc" +"%A, %B %d at %I:%M %p %Z")"
 }
+
 
 main
